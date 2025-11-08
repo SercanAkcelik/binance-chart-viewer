@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detaylı Grafik - Binance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root{
+            --bg: #141824;
+            --panel: #1b2030;
+            --panel-2: #2a2e39;
+            --border: #2a2e39;
+            --border-strong: #3a3e49;
+            --text: #e6e9f2;
+            --muted: #868993;
+            --primary: #3179f5;
+            --positive: #00d395;
+            --negative: #ef5350;
+            --shadow: 0 10px 30px rgba(0,0,0,.35);
+            --radius: 12px;
+            --control-h: 36px;
+        }
+        body {
+            background: radial-gradient(1200px 800px at 20% -20%, rgba(49,121,245,.08), transparent 60%),
+                        radial-gradient(1000px 600px at 100% 0%, rgba(0,211,149,.06), transparent 55%),
+                        var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        body::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        body::-webkit-scrollbar-track {
+            background: #1e1e2e;
+        }
+
+        body::-webkit-scrollbar-thumb {
+            background: #3a3e49;
+            border-radius: 5px;
+        }
+
+        body::-webkit-scrollbar-thumb:hover {
+            background: #3179f5;
+        }
+
+        .header {
+            background: rgba(20, 24, 36, .75);
+            backdrop-filter: blur(12px);
+            padding: 12px 24px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        /* Buttons */
+        .btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 14px; border-radius:8px; border:1px solid var(--border-strong); background: var(--panel-2); color: var(--text); transition: all .18s ease; height: var(--control-h); }
+        .btn:hover { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,121,245,.12); }
+        .btn-primary { background: var(--primary); color:#fff; border-color: var(--primary); }
+        .btn-primary:hover { filter: brightness(1.05); }
+        .btn-ghost { background: rgba(0,0,0,.15); }
+        .btn.active { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,121,245,.12); }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Bot UI removed */
+
+        .control-group label {
+            font-size: 11px;
+            color: #888;
+            font-weight: 500;
+            line-height: 1.2;
+            margin-bottom: 2px;
+        }
+
+        select, input {
+            background-color: var(--panel-2);
+            border: 1px solid var(--border-strong);
+            color: var(--text);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            height: var(--control-h);
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+        }
+
+        select:hover, input:hover {
+            border-color: var(--primary);
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(49, 121, 245, 0.12);
+        }
+
+        input {
+            cursor: text;
+            min-width: 200px;
+        }
+
+        .suggestions {
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            background: #2a2e39;
+            border: 1px solid #3a3e49;
+            border-radius: 6px;
+            margin-top: 5px;
+        }
+        
+        .suggestion-item {
+            cursor: pointer;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3a3e49;
+            transition: background 0.2s;
+        }
+        
+        .suggestion-item:hover {
+            background: rgba(49, 121, 245, 0.2);
+        }
+        
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        
+        .symbol-badge {
+            background: rgba(49, 121, 245, 0.18);
+            border-radius: 20px;
+            padding: 5px 15px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        
+        .d-none {
+            display: none !important;
+        }
+
+        .control-group {
+            position: relative;
+        }
+
+        /* Scrollbar styles */
+        .search-suggestions::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .search-suggestions::-webkit-scrollbar-track {
+            background: #1e1e2e;
+        }
+
+        .search-suggestions::-webkit-scrollbar-thumb {
+            background: #3a3e49;
+            border-radius: 4px;
+        }
+
+        .search-suggestions::-webkit-scrollbar-thumb:hover {
+            background: #3179f5;
+        }
+
+        .status-indicator { display:flex; align-items:center; gap:8px; padding:0 12px; background: rgba(27,32,48,.6); border:1px solid var(--border); border-radius:8px; font-size:12px; height: var(--control-h); }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .status-dot.disconnected {
+            background: #ff4444;
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        }
+
+        .status-dot.loading {
+            background: #ffaa00;
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chart-container {
+            margin: 0 15px 8px 15px;
+            background: linear-gradient(180deg, rgba(27,32,48,.96), rgba(27,32,48,.9));
+            border-radius: var(--radius);
+            padding: 10px;
+            box-shadow: var(--shadow);
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-height: 650px;
+        }
+
+        #realtimeChart {
+            width: 100%;
+            height: 100%;
+            flex: 1;
+            min-height: 350px;
+            max-height: 650px;
+        }
+
+        .stat-card {
+            flex: 1;
+            min-width: 150px;
+            background: linear-gradient(180deg, rgba(26,30,44,.95), rgba(26,30,44,.85));
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #d1d4dc;
+        }
+
+        .stat-value.positive {
+            color: var(--positive);
+        }
+
+        .stat-value.negative {
+            color: var(--negative);
+        }
+
+        .main-container {
+            display: flex;
+            gap: 0;
+            height: calc(100vh - 160px);
+            max-height: 750px;
+            overflow: hidden;
+        }
+
+        .left-panel {
+            flex: 1;
+            overflow: hidden;
+            padding-right: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .left-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .left-panel::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .left-panel::-webkit-scrollbar-thumb {
+            background: #3a3e49;
+            border-radius: 4px;
+        }
+
+        .left-panel::-webkit-scrollbar-thumb:hover {
+            background: #3179f5;
+        }
+
+        .right-panel {
+            width: 380px;
+            max-width: 400px;
+            background: rgba(20,24,36,.65);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid var(--border-strong);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .info-message {
+            margin: 15px 20px;
+            padding: 15px;
+            background: rgba(49, 121, 245, 0.1);
+            border-left: 3px solid #3179f5;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .stats-bar {
+            display: flex;
+            gap: 15px;
+            margin: 10px 20px 10px 20px;
+            flex-wrap: wrap;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            display: none;
+            background: rgba(19, 23, 34, 0.95);
+            border: 1px solid rgba(102, 102, 102, 0.5);
+            border-radius: 8px;
+            padding: 12px 15px;
+            pointer-events: none;
+            z-index: 1000;
+            color: #e0e3eb;
+            font-size: 13px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            min-width: 200px;
+        }
+        
+        .tooltip-header {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #3179f5;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(102, 102, 102, 0.3);
+            padding-bottom: 5px;
+        }
+        
+        .tooltip-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            gap: 15px;
+        }
+        
+        .tooltip-label {
+            color: #868993;
+            font-weight: 500;
+        }
+        
+        .tooltip-value {
+            color: #d1d4dc;
+            font-weight: 600;
+        }
+        
+        .tooltip-value.up {
+            color: #00ff88;
+        }
+        
+        .tooltip-value.down {
+            color: #ff4444;
+        }
+
+        /* Tab Navigation Styles */
+        .tab-navigation {
+            display: flex;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+        
+        .tab-button {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #bdc3c7;
+            padding: 12px 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ecf0f1;
+        }
+        
+        .tab-button.active {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .tab-content {
+            height: calc(100% - 50px);
+        }
+        
+        .tab-panel {
+            display: none;
+            height: 100%;
+        }
+        
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Watchlist Styles */
+        .watchlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        .watchlist-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #d1d4dc;
+        }
+
+        .refresh-btn {
+            background: rgba(49, 121, 245, 0.18);
+            border: 1px solid rgba(49, 121, 245, 0.35);
+            border-radius: 8px;
+            color: var(--primary);
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(49, 121, 245, 0.28);
+            border-color: var(--primary);
+        }
+
+        .watchlist-table-header {
+            display: grid;
+            grid-template-columns: 2fr 1.5fr 1fr 1fr;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid #3a3e49;
+            font-size: 12px;
+            color: #868993;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .watchlist-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .watchlist-category {
+            margin-top: 10px;
+        }
+
+        .watchlist-category-header {
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            font-size: 11px;
+            color: #868993;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .watchlist-category-header:hover {
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .category-icon {
+            font-size: 14px;
+        }
+
+        .watchlist-item {
+            display: grid;
+            grid-template-columns: 2fr 1.5fr 1fr 1fr;
+            gap: 10px;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(58, 62, 73, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            align-items: center;
+        }
+
+        .watchlist-item:hover {
+            background: rgba(49, 121, 245, 0.12);
+            border-left: 3px solid var(--primary);
+            padding-left: 17px;
+        }
+
+        .watchlist-item.selected {
+            background: rgba(49, 121, 245, 0.18);
+            border-left: 3px solid var(--primary);
+            padding-left: 17px;
+        }
+
+        .watchlist-symbol {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #d1d4dc;
+        }
+
+        .symbol-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(49, 121, 245, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .watchlist-price {
+            font-size: 14px;
+            font-weight: 600;
+            color: #d1d4dc;
+            text-align: right;
+        }
+
+        .watchlist-change {
+            font-size: 13px;
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .watchlist-percent {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-align: right;
+        }
+
+        .watchlist-change.positive,
+        .watchlist-percent.positive {
+            color: #00ff88;
+        }
+
+        .watchlist-change.negative,
+        .watchlist-percent.negative {
+            color: #ff4444;
+        }
+
+        .watchlist-percent.positive {
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .watchlist-percent.negative {
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .watchlist-loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #868993;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(49, 121, 245, 0.2);
+            border-top-color: #3179f5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .watchlist-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .watchlist-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .watchlist-content::-webkit-scrollbar-thumb {
+            background: #3a3e49;
+            border-radius: 3px;
+        }
+
+        .watchlist-content::-webkit-scrollbar-thumb:hover {
+            background: #3179f5;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                max-height: none;
+            }
+
+            .left-panel {
+                width: 100%;
+                height: auto;
+                min-height: 450px;
+                max-height: 550px;
+            }
+            
+            .right-panel {
+                width: 100%;
+                height: 350px;
+                max-width: 100%;
+                border-left: none;
+                border-top: 1px solid #3a3e49;
+            }
+            
+            #realtimeChart {
+                height: 450px;
+                min-height: 350px;
+                max-height: 550px;
+            }
+            
+            .chart-container {
+                height: 450px;
+                max-height: 550px;
+            }
+            
+            /* Bot UI removed */
+            
+            .tab-navigation {
+                flex-direction: column;
+            }
+            
+            .tab-button {
+                font-size: 11px;
+                padding: 8px 6px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-container {
+                height: auto;
+                max-height: none;
+            }
+            
+            .left-panel {
+                min-height: 350px;
+                max-height: 450px;
+            }
+            
+            .right-panel {
+                height: 300px;
+            }
+            
+            #realtimeChart {
+                height: 350px;
+                min-height: 300px;
+                max-height: 450px;
+            }
+            
+            .chart-container {
+                height: 350px;
+                max-height: 450px;
+            }
+            
+            .tab-button {
+                font-size: 10px;
+                padding: 6px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#g)" stroke="rgba(49,121,245,.35)"/>
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="24" y2="24">
+                        <stop offset="0%" stop-color="#1b2030"/>
+                        <stop offset="100%" stop-color="#141824"/>
+                    </linearGradient>
+                </defs>
+                <path d="M6 14l3-3 3 2 4-5" stroke="#3179f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Detaylı Grafik
+        </h1>
+        <div class="controls">
+            
+            <div class="control-group">
+                <label>Kripto Sembolü</label>
+                <input type="text" id="symbolSearch" placeholder="Örn: BTCUSDT, ETHUSDT, SOLUSDT" autocomplete="off">
+                <div id="symbolSuggestions" class="suggestions d-none"></div>
+            </div>
+            <div class="control-group">
+                <label>Zaman Dilimi</label>
+                <select id="intervalSelect">
+                    <option value="1m">1 Dakika</option>
+                    <option value="3m">3 Dakika</option>
+                    <option value="5m">5 Dakika</option>
+                    <option value="15m">15 Dakika</option>
+                    <option value="30m">30 Dakika</option>
+                    <option value="1h">1 Saat</option>
+                    <option value="4h">4 Saat</option>
+                    <option value="1d">1 Gün</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button id="openIndicators" class="btn btn-primary">Göstergeler</button>
+                <button id="toggleDrawTools" class="btn">Çizim Araçları</button>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot loading" id="statusDot"></div>
+                <span id="statusText">Başlatılıyor...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicators Modal (no side menus) -->
+    <div id="indicatorsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2000;">
+        <div style="max-width:740px; width:92%; margin:6vh auto; background:#1b2030; border:1px solid #2a2e39; border-radius:10px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.5);">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #2a2e39;">
+                <div style="font-weight:600; color:#d1d4dc;">Göstergeler</div>
+                <button id="closeIndicators" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px 10px; border-radius:6px; cursor:pointer;">Kapat</button>
+            </div>
+            <div style="padding:12px 16px; border-bottom:1px solid #2a2e39;">
+                <input id="indicatorSearch" type="text" placeholder="Ara (örn: EMA, RSI, MACD)" style="width:100%; padding:10px 12px; background:#141824; border:1px solid #2a2e39; color:#d1d4dc; border-radius:8px;">
+            </div>
+            <div id="indicatorsList" style="max-height:60vh; overflow:auto;">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Bot Controls Modal removed -->
+
+    <div class="main-container">
+        <div class="left-panel">
+            <!-- Drawing toolbar -->
+            <div id="drawingToolbar" style="position: fixed; left: 16px; top: 120px; z-index: 3000; background: rgba(42,46,57,.7); border: 1px solid #3a3e49; border-radius: 10px; backdrop-filter: blur(8px); display:flex; flex-direction:column; gap:8px; padding:8px; opacity:0; pointer-events:none; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease;">
+                <button data-tool="cursor" title="Normal İmleç" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">🖱️</button>
+                <button data-tool="trend" title="Trend Line" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">📏</button>
+                <button data-tool="hline" title="Horizontal Line" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">📐</button>
+                <button data-tool="vline" title="Vertical Line" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">↕</button>
+                <button data-tool="rect" title="Rectangle" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">🔳</button>
+                <button data-tool="fibo" title="Fibonacci" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">🌀</button>
+                <button data-tool="brush" title="Brush" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">✏️</button>
+                <hr style="margin:4px 0; border:none; border-top:1px solid #3a3e49;">
+                <button data-tool="undo" title="Geri Al (Ctrl+Z)" style="background:transparent; border:1px solid #3a3e49; color:#d1d4dc; padding:6px; border-radius:6px; cursor:pointer;">↶</button>
+                <button data-tool="clear" title="Clear All" style="background:#ef5350; border:1px solid #ef5350; color:#fff; padding:6px; border-radius:6px; cursor:pointer;">❌</button>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-label">Güncel Fiyat</div>
+                    <div class="stat-value" id="currentPrice">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">24s Değişim</div>
+                    <div class="stat-value" id="priceChange">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">24s En Yüksek</div>
+                    <div class="stat-value" id="highPrice">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">24s En Düşük</div>
+                    <div class="stat-value" id="lowPrice">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Hacim</div>
+                    <div class="stat-value" id="volume">--</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <!-- SSL Signal Display -->
+                <div id="sslSignalBox" style="position: absolute; top: 20px; right: 20px; z-index: 100; background: rgba(27, 32, 48, 0.95); border: 2px solid #3a3e49; border-radius: 10px; padding: 15px 20px; min-width: 200px; backdrop-filter: blur(10px); display: none;">
+                    <div style="font-size: 11px; color: #868993; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">SSL HYBRID SIGNAL</div>
+                    <div id="sslSignalText" style="font-size: 24px; font-weight: 700; text-align: center;">--</div>
+                    <div id="sslSignalTime" style="font-size: 11px; color: #868993; text-align: center; margin-top: 6px;">--</div>
+                    <div id="sslBarsSince" style="font-size: 11px; color: #a0aec0; text-align: center; margin-top: 4px;">--</div>
+                    <div style="width: 100%; margin-top: 10px; padding: 8px 12px; background: linear-gradient(45deg, #2d3748, #4a5568); border: none; border-radius: 6px; color: #a0aec0; font-weight: 600; font-size: 11px; text-align: center; text-transform: uppercase; letter-spacing: 0.5px;">📊 Sadece Görüntüleme</div>
+                </div>
+                
+                <div id="realtimeChart"></div>
+                <div class="chart-tooltip" id="chart-tooltip">
+                    <div class="tooltip-header" id="tooltip-time">--:--:--</div>
+                    <div class="tooltip-row">
+                        <span class="tooltip-label">Açılış:</span>
+                        <span class="tooltip-value" id="tooltip-open">--</span>
+                    </div>
+                    <div class="tooltip-row">
+                        <span class="tooltip-label">Yüksek:</span>
+                        <span class="tooltip-value" id="tooltip-high">--</span>
+                    </div>
+                    <div class="tooltip-row">
+                        <span class="tooltip-label">Düşük:</span>
+                        <span class="tooltip-value" id="tooltip-low">--</span>
+                    </div>
+                    <div class="tooltip-row">
+                        <span class="tooltip-label">Kapanış:</span>
+                        <span class="tooltip-value" id="tooltip-close">--</span>
+                    </div>
+                    <div class="tooltip-row">
+                        <span class="tooltip-label">Hacim:</span>
+                        <span class="tooltip-value" id="tooltip-volume">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-button active" data-tab="watchlist">
+                    <i class="bi bi-list-ul"></i> İzleme Listesi
+                </button>
+                <button class="tab-button" data-tab="balance">
+                    <i class="bi bi-wallet2"></i> Bakiye
+                </button>
+            </div>
+            
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- İzleme Listesi Tab -->
+                <div class="tab-panel active" id="watchlist-tab">
+                    <div class="watchlist-header">
+                        <h3 style="display:flex; align-items:center; gap:8px; margin:0;">İzleme Listesi</h3>
+                    </div>
+                    
+                    <div class="watchlist-table-header">
+                        <div class="watchlist-col-symbol">Sembol</div>
+                        <div class="watchlist-col-price">Son</div>
+                        <div class="watchlist-col-change">Değ</div>
+                        <div class="watchlist-col-percent">Değ%</div>
+                    </div>
+
+                    <div class="watchlist-content" id="watchlistContent">
+                        <div class="watchlist-loading">
+                            <div class="spinner"></div>
+                            <p>Yükleniyor...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bakiye Tab -->
+                <div class="tab-panel" id="balance-tab">
+                    <div class="watchlist-header">
+                        <h3 style="display:flex; align-items:center; gap:8px; margin:0;">
+                            <i class="bi bi-wallet2"></i> Hesap Bakiyesi
+                        </h3>
+                        <button class="btn btn-sm btn-primary" onclick="refreshBalance()" style="padding: 4px 12px; font-size: 12px;">
+                            <i class="bi bi-arrow-clockwise"></i> Yenile
+                        </button>
+                    </div>
+                    
+                    <div class="watchlist-content" id="balanceContent">
+                        <div class="watchlist-loading">
+                            <div class="spinner"></div>
+                            <p>Bakiye yükleniyor...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    
+    <!-- ⚡ Performance Utilities -->
+    <script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+    
+    <!-- Combined Price+Stats WebSocket (tek bağlantı) -->
+    <script src="{{ url_for('static', filename='js/stats_websocket.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/price_websocket.js') }}"></script>
+    <!-- Indicators module -->
+    <script src="{{ url_for('static', filename='js/indikator.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/drawings.js') }}"></script>
+    
+    <script src="{{ url_for('static', filename='js/realtime_chart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/signal_handler.js') }}"></script>
+    
+    
+</body>
+</html>
+

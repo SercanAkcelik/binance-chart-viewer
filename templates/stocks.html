@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Hisse Senetleri</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2a4d69, #4b86b4);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        .card-header {
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+        }
+        .price-display {
+            font-size: 1.1rem;
+        }
+        .bid-price {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .ask-price {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .positive-change {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .negative-change {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .loading {
+            display: none;
+        }
+        .suggestions {
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        .suggestion-item {
+            cursor: pointer;
+            padding: 10px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .suggestion-item:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        .symbol-badge {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-weight: bold;
+        }
+        .data-row {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .data-label {
+            font-weight: 500;
+        }
+        .search-box {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+        }
+        .search-box:focus {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+            color: white;
+            box-shadow: 0 0 0 0.25rem rgba(255, 255, 255, 0.25);
+        }
+        .search-box::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #00b09b, #96c93d);
+            border: none;
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #009a87, #7db82d);
+        }
+        .btn-success {
+            background: linear-gradient(45deg, #1e90ff, #00bfff);
+            border: none;
+            font-weight: bold;
+        }
+        .btn-success:hover {
+            background: linear-gradient(45deg, #187bcd, #00a2e8);
+        }
+        .table {
+            color: #fff;
+        }
+        .table td {
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .chart-container {
+            height: 400px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="text-center mb-4">
+            <h1 class="display-5 fw-bold">Binance Hisse Senetleri</h1>
+            <p class="lead">Gerçek zamanlı hisse senedi fiyatlarını görüntüleyin</p>
+            <a href="/" class="btn btn-outline-light mt-2">← Kripto Paralara Dön</a>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Hisse Senedi Arama -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-bank"></i> Hisse Senedi Arama
+                    </div>
+                    <div class="card-body">
+                        <form id="stockForm">
+                            <div class="mb-3">
+                                <label for="stockInput" class="form-label">Hisse Sembolü</label>
+                                <div class="position-relative">
+                                    <input type="text" class="form-control search-box" id="stockInput" placeholder="Örn: THYAO.TRY, GARAN.TRY" autocomplete="off" required>
+                                    <div id="stockSuggestions" class="suggestions position-absolute w-100 bg-dark border rounded d-none"></div>
+                                </div>
+                                <div class="form-text">Tam hisse sembolünü girin veya yazarken önerileri görün</div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success btn-lg" id="stockSubmitButton">
+                                    <span class="normal-text"><i class="bi bi-graph-up"></i> Fiyat Getir</span>
+                                    <span class="loading spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-bar-chart"></i> Fiyat Bilgileri
+                    </div>
+                    <div class="card-body">
+                        <div id="priceResult">
+                            <div class="text-center py-5">
+                                <i class="bi bi-bank" style="font-size: 3rem; opacity: 0.5;"></i>
+                                <p class="mt-3 mb-0">Fiyat bilgileri burada görüntülenecek</p>
+                                <p class="text-muted small">Yukarıdan bir hisse sembolü seçin</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-info-circle"></i> Nasıl Kullanılır?
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-lightning"></i> Hızlı Arama</h6>
+                                <ul>
+                                    <li>Tam sembol girin: THYAO.TRY, GARAN.TRY</li>
+                                    <li>Yazarken önerileri görün</li>
+                                    <li>Öneriye tıklayarak otomatik arama</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-graph-up"></i> Detaylı Veriler</h6>
+                                <ul>
+                                    <li>Son işlem fiyatı</li>
+                                    <li>Alış/Satış fiyatları</li>
+                                    <li>24s değişim ve hacim</li>
+                                    <li>Fiyat grafiği</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/stocks.js') }}"></script>
+    <script style="display:none"><!-- DEPRECATED - JS moved to external file -->
+        // Hisse önerileri için değişkenler
+        let stockSuggestionTimeout;
+        const stockInput = document.getElementById('stockInput');
+        const stockSuggestionsDiv = document.getElementById('stockSuggestions');
+        
+        // Chart.js için değişken
+        let priceChart = null;
+        
+        // Hisse yazmaya başladığında önerileri getir
+        stockInput.addEventListener('input', function() {
+            const prefix = this.value.trim();
+            
+            // Önceki zaman aşımını temizle
+            clearTimeout(stockSuggestionTimeout);
+            
+            // Yeni zaman aşımı ayarla (yazmayı durdurduktan 150ms sonra)
+            stockSuggestionTimeout = setTimeout(() => {
+                if (prefix.length > 0) {
+                    fetch(`/api/search_symbols?prefix=${encodeURIComponent(prefix)}&type=stock`)
+                        .then(response => response.json())
+                        .then(symbols => {
+                            showStockSuggestions(symbols);
+                        })
+                        .catch(error => {
+                            console.error('Hisse öneri hatası:', error);
+                            hideStockSuggestions();
+                        });
+                } else {
+                    hideStockSuggestions();
+                }
+            }, 150);
+        });
+        
+        // Hisse önerileri göster
+        function showStockSuggestions(symbols) {
+            if (symbols.length === 0) {
+                hideStockSuggestions();
+                return;
+            }
+            
+            // Önerileri temizle
+            stockSuggestionsDiv.innerHTML = '';
+            
+            // Önerileri ekle
+            symbols.forEach(symbol => {
+                const item = document.createElement('div');
+                item.className = 'suggestion-item';
+                item.innerHTML = `<span class="symbol-badge">${symbol}</span>`;
+                item.addEventListener('click', () => {
+                    stockInput.value = symbol;
+                    hideStockSuggestions();
+                    // Fiyatı otomatik olarak getir
+                    document.getElementById('stockForm').dispatchEvent(new Event('submit'));
+                });
+                stockSuggestionsDiv.appendChild(item);
+            });
+            
+            // Önerileri göster
+            stockSuggestionsDiv.classList.remove('d-none');
+        }
+        
+        // Hisse önerileri gizle
+        function hideStockSuggestions() {
+            stockSuggestionsDiv.classList.add('d-none');
+            stockSuggestionsDiv.innerHTML = '';
+        }
+        
+        // Input dışına tıklandığında önerileri gizle
+        document.addEventListener('click', function(e) {
+            if (!stockInput.contains(e.target) && !stockSuggestionsDiv.contains(e.target)) {
+                hideStockSuggestions();
+            }
+        });
+        
+        // Fiyat verilerini görüntüleme fonksiyonu
+        function displayPriceData(data) {
+            const priceResult = document.getElementById('priceResult');
+            
+            // Fiyat değişimine göre sınıf belirle
+            const changeClass = data.price_change_percent >= 0 ? 'positive-change' : 'negative-change';
+            const changeSymbol = data.price_change_percent >= 0 ? '<i class="bi bi-arrow-up"></i>' : '<i class="bi bi-arrow-down"></i>';
+            
+            // Kline verilerinden son 3 saati al
+            let klineInfo = '';
+            if (data.klines && data.klines.length > 0) {
+                const lastKlines = data.klines.slice(-3);
+                klineInfo = `
+                    <div class="mt-3">
+                        <h6 class="mb-2"><i class="bi bi-graph-up"></i> Son 3 Saatlik Fiyatlar</h6>
+                        <div class="row small">
+                            ${lastKlines.map(k => {
+                                const openTime = new Date(k[0]).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+                                return `
+                                    <div class="col-4">
+                                        <div class="glass-effect p-2 text-center">
+                                            <div class="fw-bold">${openTime}</div>
+                                            <div>${parseFloat(k[4]).toFixed(data.symbol.endsWith('TRY') ? 2 : 6)}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Sembol bilgileri
+            let symbolInfo = '';
+            if (data.symbol_info) {
+                const info = data.symbol_info;
+                symbolInfo = `
+                    <div class="mt-3">
+                        <h6 class="mb-2"><i class="bi bi-info-circle"></i> Sembol Bilgileri</h6>
+                        <div class="row small">
+                            <div class="col-6">Durum:</div>
+                            <div class="col-6">${info.status}</div>
+                            <div class="col-6">Taban Varlık:</div>
+                            <div class="col-6">${info.baseAsset}</div>
+                            <div class="col-6">Karşı Varlık:</div>
+                            <div class="col-6">${info.quoteAsset}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Mum (candlestick) grafiği için container
+            const chartContainer = `
+                <div class="mt-4">
+                    <h6 class="mb-3"><i class="bi bi-bar-chart-line"></i> 24 Saatlik Fiyat Grafiği</h6>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+            `;
+            
+            priceResult.innerHTML = `
+                <div class="price-display">
+                    <div class="text-center mb-4">
+                        <span class="symbol-badge fs-5">${data.symbol}</span>
+                    </div>
+                    
+                    <div class="glass-effect mb-3">
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">Son Fiyat:</span>
+                            <span>${parseFloat(data.last_price).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">Alış (Bid):</span>
+                            <span class="bid-price">${parseFloat(data.bid).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">Satış (Ask):</span>
+                            <span class="ask-price">${parseFloat(data.ask).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect mb-3">
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">24s Değişim:</span>
+                            <span class="${changeClass}">${changeSymbol} ${parseFloat(data.price_change_percent).toFixed(2)}%</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">Değişim Miktarı:</span>
+                            <span class="${changeClass}">${parseFloat(data.price_change).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">24s En Yüksek:</span>
+                            <span>${parseFloat(data.high_price).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">24s En Düşük:</span>
+                            <span>${parseFloat(data.low_price).toFixed(data.symbol.endsWith('TRY') ? 2 : 8)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect">
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">24s Hacim (${data.symbol.substring(data.symbol.length-3)}):</span>
+                            <span>${parseFloat(data.volume).toFixed(2)}</span>
+                        </div>
+                        <div class="data-row d-flex justify-content-between">
+                            <span class="data-label">24s Hacim (USDT):</span>
+                            <span>${parseFloat(data.quote_volume).toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    ${klineInfo}
+                    ${chartContainer}
+                    ${symbolInfo}
+                </div>
+            `;
+            
+            // Debug: Check if klines data exists
+            console.log('Klines data:', data.klines);
+            
+            // Mum grafiğini oluştur (DOM'un güncellenmesini bekleyin)
+            setTimeout(() => {
+                if (data.klines && data.klines.length > 0) {
+                    console.log('Creating candlestick chart with', data.klines.length, 'data points');
+                    createCandlestickChart(data.klines);
+                } else {
+                    console.log('No klines data available for chart');
+                    // Hata mesajı göster
+                    const chartContainer = document.querySelector('.chart-container');
+                    if (chartContainer) {
+                        chartContainer.innerHTML = '<div class="alert alert-info">Grafik verisi bulunamadı.</div>';
+                    }
+                }
+            }, 100);
+        }
+        
+        // Otomatik yenileme için değişkenler
+        let autoRefreshInterval = null;
+        let currentSymbol = null;
+        let isCrypto = false;
+        
+        // Otomatik yenilemeyi başlat
+        function startAutoRefresh(symbol, isCryptoType = false) {
+            // Önceki otomatik yenilemeyi durdur
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            currentSymbol = symbol;
+            isCrypto = isCryptoType;
+            
+            // Her saniye veriyi yenile
+            autoRefreshInterval = setInterval(() => {
+                refreshPriceData();
+            }, 1000); // 1 saniye = 1000 ms
+        }
+        
+        // Otomatik yenilemeyi durdur
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                currentSymbol = null;
+            }
+        }
+        
+        // Fiyat verilerini yenile
+        function refreshPriceData() {
+            if (!currentSymbol) return;
+            
+            const endpoint = isCrypto ? '/api/price' : '/api/stock_price';
+            const payload = isCrypto ? {coin: currentSymbol} : {symbol: currentSymbol};
+            
+            fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.error) {
+                    displayPriceData(data);
+                }
+            })
+            .catch(error => {
+                console.error('Otomatik yenileme hatası:', error);
+            });
+        }
+        
+        // Hisse form gönderimi
+        document.getElementById('stockForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitButton = document.getElementById('stockSubmitButton');
+            const normalText = submitButton.querySelector('.normal-text');
+            const loadingSpinner = submitButton.querySelector('.loading');
+            const priceResult = document.getElementById('priceResult');
+            
+            // Buton durumunu güncelle
+            normalText.style.display = 'none';
+            loadingSpinner.style.display = 'inline-block';
+            submitButton.disabled = true;
+            
+            // Önceki sonuçları temizle
+            priceResult.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-light" role="status"></div><p class="mt-2">Veriler yükleniyor...</p></div>';
+            
+            const symbol = stockInput.value.trim();
+            
+            // Hisse senetleri için özel API endpoint kullan
+            fetch('/api/stock_price', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({symbol: symbol})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    priceResult.innerHTML = `
+                        <div class="alert alert-danger" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i> ${data.error}
+                        </div>
+                    `;
+                    stopAutoRefresh(); // Hata durumunda otomatik yenilemeyi durdur
+                } else {
+                    displayPriceData(data);
+                    // Otomatik yenilemeyi başlat
+                    startAutoRefresh(symbol, false);
+                }
+            })
+            .catch(error => {
+                priceResult.innerHTML = `
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> Bir hata oluştu: ${error.message}
+                    </div>
+                `;
+                stopAutoRefresh(); // Hata durumunda otomatik yenilemeyi durdur
+            })
+            .finally(() => {
+                // Buton durumunu sıfırla
+                normalText.style.display = 'inline';
+                loadingSpinner.style.display = 'none';
+                submitButton.disabled = false;
+            });
+        });
+        
+        // Sayfa kapatıldığında otomatik yenilemeyi durdur
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+        
+        // Candlestick grafiği oluşturma fonksiyonu
+        function createCandlestickChart(klines) {
+            // Canvas elementinin varlığını kontrol et
+            const canvas = document.getElementById('priceChart');
+            if (!canvas) {
+                console.error('Chart canvas not found');
+                return;
+            }
+            
+            // Chart container'ı kontrol et
+            const chartContainer = document.querySelector('.chart-container');
+            if (!chartContainer) {
+                console.error('Chart container not found');
+                return;
+            }
+            
+            // Container'ın görünürlüğünü kontrol et
+            console.log('Chart container style:', window.getComputedStyle(chartContainer));
+            console.log('Chart container display:', window.getComputedStyle(chartContainer).display);
+            console.log('Chart container visibility:', window.getComputedStyle(chartContainer).visibility);
+            
+            // Önceki grafiği temizle
+            if (priceChart) {
+                priceChart.destroy();
+            }
+            
+            // Canvas elementini al
+            const ctx = canvas.getContext('2d');
+            
+            // Kline verilerini Chart.js formatına dönüştür
+            // Her kline verisi 12 elemanlı bir dizi: [time, open, high, low, close, volume, ...]
+            const chartData = klines.map(k => {
+                return {
+                    x: new Date(k[0]),    // time (açılış zamanı) - timestamp'i Date objesine çevir
+                    o: parseFloat(k[1]),   // open (açılış fiyatı)
+                    h: parseFloat(k[2]),   // high (en yüksek fiyat)
+                    l: parseFloat(k[3]),   // low (en düşük fiyat)
+                    c: parseFloat(k[4])    // close (kapanış fiyatı)
+                };
+            });
+            
+            console.log('Processed chart data:', chartData);
+            
+            // Chart.js yapılandırması - doğru candlestick gösterimi için
+            try {
+                priceChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        datasets: [{
+                            label: 'Mum Verileri',
+                            data: chartData,
+                            backgroundColor: function(context) {
+                                // Mum rengini kapanışa göre belirle (yeşil/artış, kırmızı/düşüş)
+                                const dataPoint = context.dataset.data[context.dataIndex];
+                                return dataPoint.c >= dataPoint.o ? 
+                                    'rgba(40, 167, 69, 0.8)' :  // Yeşil (artış)
+                                    'rgba(220, 53, 69, 0.8)';   // Kırmızı (düşüş)
+                            },
+                            borderColor: function(context) {
+                                // Kenarlık rengini kapanışa göre belirle
+                                const dataPoint = context.dataset.data[context.dataIndex];
+                                return dataPoint.c >= dataPoint.o ? 
+                                    'rgba(40, 167, 69, 1)' :  // Yeşil (artış)
+                                    'rgba(220, 53, 69, 1)';   // Kırmızı (düşüş)
+                            },
+                            borderWidth: 1,
+                            barPercentage: 0.9,
+                            categoryPercentage: 0.9
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        parsing: {
+                            xAxisKey: 'x',
+                            yAxisKey: 'c'
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'hour',
+                                    displayFormats: {
+                                        hour: 'HH:mm'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: '#fff',
+                                    maxRotation: 0,
+                                    autoSkip: true,
+                                    maxTicksLimit: 12
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                ticks: {
+                                    color: '#fff',
+                                    callback: function(value) {
+                                        // Fiyatları uygun formatta göster
+                                        if (value >= 1) {
+                                            return value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                                        } else {
+                                            return value.toFixed(6);
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(context) {
+                                        return new Date(context[0].raw.x).toLocaleString('tr-TR');
+                                    },
+                                    label: function(context) {
+                                        const point = context.raw;
+                                        return [
+                                            `Açılış: ${point.o >= 1 ? point.o.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : point.o.toFixed(6)}`,
+                                            `Yüksek: ${point.h >= 1 ? point.h.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : point.h.toFixed(6)}`,
+                                            `Düşük: ${point.l >= 1 ? point.l.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : point.l.toFixed(6)}`,
+                                            `Kapanış: ${point.c >= 1 ? point.c.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : point.c.toFixed(6)}`
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                console.log('Chart created successfully');
+                console.log('Chart instance:', priceChart);
+            } catch (error) {
+                console.error('Error creating chart:', error);
+                // Basit bir hata mesajı göster
+                chartContainer.innerHTML = '<div class="alert alert-warning">Grafik oluşturulurken bir hata oluştu: ' + error.message + '</div>';
+            }
+        }
+    </script>
+</body>
+</html>

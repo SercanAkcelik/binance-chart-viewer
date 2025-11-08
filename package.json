@@ -1,0 +1,73 @@
+{
+  "name": "binance-trading-chart",
+  "version": "1.0.0",
+  "description": "Real-time Binance trading chart with advanced indicators",
+  "main": "web_app.py",
+  "scripts": {
+    "start": "python web_app.py",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint static/js/**/*.js",
+    "lint:fix": "eslint static/js/**/*.js --fix",
+    "build": "npm run lint && npm run test",
+    "dev": "python web_app.py"
+  },
+  "keywords": [
+    "trading",
+    "binance",
+    "chart",
+    "real-time",
+    "indicators",
+    "websocket"
+  ],
+  "author": "Trading Bot Developer",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "eslint": "^8.55.0",
+    "@types/jest": "^29.5.8"
+  },
+  "dependencies": {
+    "lightweight-charts": "^4.1.0"
+  },
+  "jest": {
+    "testEnvironment": "jsdom",
+    "testMatch": [
+      "**/static/js/tests/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "static/js/**/*.js",
+      "!static/js/tests/**",
+      "!static/js/vendor/**"
+    ],
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "html"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/static/js/tests/setup.js"
+    ]
+  },
+  "eslintConfig": {
+    "env": {
+      "browser": true,
+      "es2021": true,
+      "jest": true
+    },
+    "extends": [
+      "eslint:recommended"
+    ],
+    "parserOptions": {
+      "ecmaVersion": "latest",
+      "sourceType": "module"
+    },
+    "rules": {
+      "no-unused-vars": "warn",
+      "no-console": "off",
+      "prefer-const": "error",
+      "no-var": "error"
+    }
+  }
+}
