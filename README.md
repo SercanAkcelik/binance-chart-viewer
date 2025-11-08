@@ -328,5 +328,3 @@ Bu yazılım sadece bilgi amaçlı ve eğitim amacıyla geliştirilmiştir. Uygu
 
 ⭐ Bu projeyi beğendiyseniz yıldız vermeyi unutmayın!
 
-**Made with ❤️ for Crypto Enthusiasts**
-
